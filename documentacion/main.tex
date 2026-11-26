@@ -1,0 +1,54 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{graphicx} % Required for inserting images
+
+\title{CitaCan Proyecto Optativo DAM1}
+\author{Albert Molinas y Pol de la Viuda}
+\date{Noviembre de 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Introducción}
+
+CitaCan es una app para pedir cita en la peluquería canina sin tener que llamar, y una web para que el dueño gestione su negocio desde un solo sitio.
+
+\subsection{¿Qué problema queremos resolver?}
+
+Hoy en día, para pedir hora en una peluquería de perros hay que llamar o mandar un mensaje. Muchas veces el peluquero está cortando el pelo a un perro y no puede coger el teléfono, y las citas acaban apuntadas en una agenda de papel que se puede perder o desordenar. Además, no hemos encontrado ninguna app que haga lo que queremos: las que existen son para que el negocio apunte las citas, no para que el cliente reserve él mismo.
+
+Con CitaCan, el cliente mira las horas libres y reserva desde el móvil. El dueño ve las citas en una agenda en el ordenador y puede mirar la ficha del perro (raza, tamaño, peso y notas) antes de que llegue.
+
+\subsection{¿Cómo está formado el proyecto?}
+
+El proyecto tiene tres partes:
+
+\begin{itemize}
+    \item \textbf{App para el cliente} (Android): registrarse, crear la ficha del perro y reservar cita.
+    \item \textbf{Web para el dueño}: ver la agenda y gestionar clientes, servicios, precios y horario.
+    \item \textbf{Servidor y base de datos}: guardan todo y conectan la app con la web. Cuando alguien reserva desde el móvil, el dueño lo ve en la web al momento.
+\end{itemize}
+
+Para hacerlo usaremos Java (en la app con Android Studio y en el servidor con Spring Boot), MySQL para la base de datos y HTML, CSS y JavaScript para la web. Hemos elegido lo que más se parece a lo que damos en clase.
+
+\subsection{¿Qué queremos conseguir?}
+
+Al final del curso queremos tener funcionando lo siguiente:
+
+\begin{itemize}
+    \item Que un cliente pueda reservar una cita desde la app sin llamar a nadie.
+    \item Que pueda registrarse y crear la ficha de su perro.
+    \item Que la cita aparezca en la agenda de la web del dueño.
+    \item Que el dueño pueda gestionar clientes, servicios, precios y horario desde la web.
+\end{itemize}
+
+Primero haremos la versión mínima que tiene que funcionar sí o sí. Si nos sobra tiempo, añadiremos extras como cancelar citas, recordatorios o fotos del antes y el después. Lo que no haremos son los pagos online, la versión para iPhone ni subir la app a Google Play.
+
+\subsection{¿Quiénes somos y cómo trabajamos?}
+
+Somos Albert Molinas y Pol de la Viuda. Albert se encarga de la app y el diseño, y Pol del servidor, la base de datos y la web. Trabajamos por sprints de dos semanas, con las tareas en Trello y el código en GitHub. En este documento iremos apuntando lo que hacemos cada semana.
+
+\end{document}
