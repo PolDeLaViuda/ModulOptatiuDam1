@@ -1,4 +1,4 @@
-# Nombre del Proyecto
+# CitaCan
 
 > Frase de venta en una línea.
 
@@ -12,7 +12,7 @@
 **Ciclo formativo:** DAM1 / ASIX1 — Proyecto Optativo
 
 ## 🎯 Objetivo del repositorio
-Breve explicación de qué contiene este repo y para qué sirve.
+Guradar todsa las cosas que vayamos haciendo en el proyecto y oraganizar el proytecto
 
 ## ✅ Definition of Done
 Una tarea está terminada cuando:
@@ -25,6 +25,3 @@ Una tarea está terminada cuando:
 - `docs/` → Documentación y memoria
 - `src/` → Código fuente
 - `design/` → Diseño
-
-## 📌 Estado actual
-**Sprint 1 (07/10 – 21/10):** arranque, backlog inicial y capítulo 1 de la memoria.
