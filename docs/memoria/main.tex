@@ -1,0 +1,441 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{float}
+
+\title{CitaCan Proyecto Optativo DAM1}
+\author{Albert Molinas y Pol de la Viuda}
+\date{Noviembre de 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Introducción}
+
+CitaCan es una app para pedir cita en la peluquería canina sin tener que llamar, y una web para que el dueño gestione su negocio desde un solo sitio.
+
+\subsection{¿Qué problema queremos resolver?}
+
+Hoy en día, para pedir hora en una peluquería de perros hay que llamar o mandar un mensaje. Muchas veces el peluquero está cortando el pelo a un perro y no puede coger el teléfono, y las citas acaban apuntadas en una agenda de papel que se puede perder o desordenar. Además, no hemos encontrado ninguna app que haga lo que queremos: las que existen son para que el negocio apunte las citas, no para que el cliente reserve él mismo.
+
+Con CitaCan, el cliente mira las horas libres y reserva desde el móvil. El dueño ve las citas en una agenda en el ordenador y puede mirar la ficha del perro (raza, tamaño, peso y notas) antes de que llegue.
+
+\subsection{¿Cómo está formado el proyecto?}
+
+El proyecto tiene tres partes:
+
+\begin{itemize}
+    \item \textbf{App para el cliente} (Android): registrarse, crear la ficha del perro y reservar cita.
+    \item \textbf{Web para el dueño}: ver la agenda y gestionar clientes, servicios, precios y horario.
+    \item \textbf{Servidor y base de datos}: guardan todo y conectan la app con la web. Cuando alguien reserva desde el móvil, el dueño lo ve en la web al momento.
+\end{itemize}
+
+Para hacerlo usaremos Java (en la app con Android Studio y en el servidor con Spring Boot), MySQL para la base de datos y HTML, CSS y JavaScript para la web. Hemos elegido lo que más se parece a lo que damos en clase.
+
+\subsection{¿Qué queremos conseguir?}
+
+Al final del curso queremos tener funcionando lo siguiente:
+
+\begin{itemize}
+    \item Que un cliente pueda reservar una cita desde la app sin llamar a nadie.
+    \item Que pueda registrarse y crear la ficha de su perro.
+    \item Que la cita aparezca en la agenda de la web del dueño.
+    \item Que el dueño pueda gestionar clientes, servicios, precios y horario desde la web.
+\end{itemize}
+
+Primero haremos la versión mínima que tiene que funcionar sí o sí. Si nos sobra tiempo, añadiremos extras como cancelar citas, recordatorios o fotos del antes y el después. Lo que no haremos son los pagos online, la versión para iPhone ni subir la app a Google Play.
+
+\subsection{¿Quiénes somos y cómo trabajamos?}
+
+Somos Albert Molinas y Pol de la Viuda. Albert se encarga de la app y el diseño, y Pol del servidor, la base de datos y la web. Trabajamos por sprints de dos semanas, con las tareas en Trello y el código en GitHub. En este documento iremos apuntando lo que hacemos cada semana.
+
+
+% ============================================================
+% Sección "Diseño de la base de datos"
+% Pegar justo antes de \end{document}
+% Necesita subir diagrama_er.png al proyecto de Overleaf
+% No requiere paquetes nuevos (usa solo graphicx, que ya tenéis)
+% ============================================================
+
+\section{Diseño de la base de datos}
+
+La base de datos guarda toda la información de CitaCan y es lo que comparten la app y la web. Usamos MySQL como gestor y la accederemos desde el servidor hecho con Spring Boot. En esta sección explicamos qué datos guardamos, cómo se relacionan entre sí y qué decisiones hemos tomado al diseñarla.
+
+\subsection{¿Qué datos necesitamos guardar?}
+
+A partir de lo que hace la app y la web, tenemos que guardar:
+
+\begin{itemize}
+    \item Los \textbf{usuarios}: tanto los clientes (dueños de perros) como los dueños de peluquerías.
+    \item Los \textbf{perros} de cada cliente, con su ficha (raza, tamaño, peso, altura y notas).
+    \item Las \textbf{peluquerías}, con su dirección, su ubicación en el mapa y su horario.
+    \item Los \textbf{servicios} que ofrece cada peluquería, con su precio y su duración según el tamaño del perro.
+    \item Las \textbf{citas}, que unen un perro, una peluquería y un servicio en un día y una hora.
+\end{itemize}
+
+\subsection{Diagrama entidad-relación}
+
+La Figura~\ref{fig:er} muestra las tablas del proyecto y cómo se conectan. La clave primaria de cada tabla está subrayada y las claves foráneas llevan la marca (FK). Las líneas acaban en una pata de gallo en el lado ``muchos''.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=\textwidth]{modelo_entidad_relacion_citacan.jpg}
+    \caption{Diagrama entidad-relación de CitaCan.}
+    \label{fig:er}
+\end{figure}
+
+\subsection{Esquema de tablas}
+
+La Figura~\ref{fig:tablas} muestra el esquema de tablas que resulta de pasar el diagrama entidad-relación a MySQL. En él se ven todas las tablas con sus campos, sus claves primarias (PK) y sus claves foráneas (FK), que son las que conectan unas tablas con otras. A continuación describimos cada tabla con más detalle.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{BaseDeDatos.jpg}
+    \caption{Esquema de tablas de CitaCan.}
+    \label{fig:tablas}
+\end{figure}
+
+
+
+\subsection{Descripción de las tablas}
+
+\subsubsection{Tabla \texttt{usuario}}
+
+Guarda tanto a los clientes como a los dueños de peluquería. El campo \texttt{rol} indica de cuál de los dos se trata.
+
+\begin{center}
+\begin{tabular}{|l|l|p{6.2cm}|}
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Descripción} \\
+\hline
+\texttt{id\_usuario} & PK & Identificador único. \\
+\texttt{nombre} & texto & Nombre del usuario. \\
+\texttt{email} & texto & Correo, único para cada usuario. \\
+\texttt{password\_hash} & texto & Contraseña cifrada, nunca en claro. \\
+\texttt{telefono} & texto & Opcional. \\
+\texttt{rol} & enum & \texttt{cliente} o \texttt{peluquero}. \\
+\texttt{fecha\_registro} & fecha & Cuándo se creó la cuenta. \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsubsection{Tabla \texttt{peluqueria}}
+
+\begin{center}
+\begin{tabular}{|l|l|p{6.2cm}|}
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Descripción} \\
+\hline
+\texttt{id\_peluqueria} & PK & Identificador único. \\
+\texttt{id\_propietario} & FK & Usuario dueño de la peluquería. \\
+\texttt{nombre} & texto & Nombre del negocio. \\
+\texttt{descripcion} & texto & Opcional. \\
+\texttt{direccion}, \texttt{ciudad} & texto & Dónde está. \\
+\texttt{latitud}, \texttt{longitud} & decimal & Para el mapa y para calcular la distancia al cliente. \\
+\texttt{telefono} & texto & Teléfono de contacto. \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsubsection{Tabla \texttt{horario\_peluqueria}}
+
+Tiene una fila por cada tramo de apertura. Si una peluquería abre de mañana y de tarde, tendrá dos filas ese día. Los días sin ninguna fila (por ejemplo, el domingo) se consideran cerrados.
+
+\begin{center}
+\begin{tabular}{|l|l|p{6.2cm}|}
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Descripción} \\
+\hline
+\texttt{id\_horario} & PK & Identificador único. \\
+\texttt{id\_peluqueria} & FK & Peluquería a la que pertenece. \\
+\texttt{dia\_semana} & número & De 1 (lunes) a 7 (domingo). \\
+\texttt{hora\_apertura} & hora & Cuándo abre. \\
+\texttt{hora\_cierre} & hora & Cuándo cierra. \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsubsection{Tabla \texttt{perro}}
+
+Es la ficha del perro que ve la peluquería al reservar.
+
+\begin{center}
+\begin{tabular}{|l|l|p{6.2cm}|}
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Descripción} \\
+\hline
+\texttt{id\_perro} & PK & Identificador único. \\
+\texttt{id\_cliente} & FK & Usuario dueño del perro. \\
+\texttt{nombre} & texto & Nombre del perro. \\
+\texttt{raza} & texto & Raza. \\
+\texttt{tamano} & enum & \texttt{pequeno}, \texttt{mediano} o \texttt{grande}. \\
+\texttt{peso\_kg} & decimal & Peso en kilos. \\
+\texttt{altura\_cm} & decimal & Altura en centímetros. \\
+\texttt{notas} & texto & Por ejemplo, ``no le gusta el secador''. \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsubsection{Tabla \texttt{servicio}}
+
+Es el catálogo de servicios de cada peluquería (baño, corte, baño y corte\dots).
+
+\begin{center}
+\begin{tabular}{|l|l|p{6.2cm}|}
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Descripción} \\
+\hline
+\texttt{id\_servicio} & PK & Identificador único. \\
+\texttt{id\_peluqueria} & FK & Peluquería que lo ofrece. \\
+\texttt{nombre} & texto & Nombre del servicio. \\
+\texttt{descripcion} & texto & Opcional. \\
+\texttt{activo} & booleano & Permite ocultar un servicio sin borrarlo. \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsubsection{Tabla \texttt{servicio\_tamano}}
+
+El precio y la duración de un servicio dependen del tamaño del perro. Por eso los guardamos aquí, y no en la tabla \texttt{servicio}. Su clave primaria está formada por dos campos: \texttt{id\_servicio} y \texttt{tamano}.
+
+\begin{center}
+\begin{tabular}{|l|l|p{6.2cm}|}
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Descripción} \\
+\hline
+\texttt{id\_servicio} & PK, FK & Servicio al que se refiere. \\
+\texttt{tamano} & PK, enum & Tamaño del perro. \\
+\texttt{duracion\_min} & número & Duración en minutos. \\
+\texttt{precio} & decimal & Precio en euros. \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsubsection{Tabla \texttt{cita}}
+
+\begin{center}
+\begin{tabular}{|l|l|p{6.2cm}|}
+\hline
+\textbf{Campo} & \textbf{Tipo} & \textbf{Descripción} \\
+\hline
+\texttt{id\_cita} & PK & Identificador único. \\
+\texttt{id\_perro} & FK & Perro que va a la cita. \\
+\texttt{id\_peluqueria} & FK & Peluquería donde es la cita. \\
+\texttt{id\_servicio} & FK & Servicio reservado. \\
+\texttt{inicio}, \texttt{fin} & fecha y hora & Cuándo empieza y cuándo acaba. \\
+\texttt{estado} & enum & \texttt{confirmada}, \texttt{cancelada} o \texttt{completada}. \\
+\texttt{precio\_total} & decimal & Precio acordado al reservar. \\
+\texttt{nota\_cliente} & texto & Nota opcional del cliente. \\
+\texttt{fecha\_creacion} & fecha y hora & Cuándo se hizo la reserva. \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Relaciones entre las tablas}
+
+\begin{itemize}
+    \item Un usuario cliente puede tener varios perros (1 a N entre \texttt{usuario} y \texttt{perro}).
+    \item Un usuario peluquero puede ser dueño de varias peluquerías (1 a N entre \texttt{usuario} y \texttt{peluqueria}).
+    \item Una peluquería tiene varios tramos de horario y ofrece varios servicios (1 a N con \texttt{horario\_peluqueria} y con \texttt{servicio}).
+    \item Un servicio tiene una tarifa por cada tamaño de perro (1 a N con \texttt{servicio\_tamano}).
+    \item Un perro, una peluquería y un servicio pueden aparecer en muchas citas (1 a N con \texttt{cita} en los tres casos).
+\end{itemize}
+
+\subsection{Decisiones de diseño}
+
+\begin{itemize}
+    \item \textbf{Los huecos libres no se guardan.} Se calculan cuando hacen falta, a partir del horario de la peluquería, las citas que ya existen y la duración del servicio para ese tamaño de perro. Así no hay que mantener una tabla de huecos que se pueda desactualizar.
+    \item \textbf{El precio se copia a la cita.} Si una peluquería cambia sus tarifas, las citas antiguas conservan el precio con el que se reservaron. Esto también nos servirá para el resumen mensual de ingresos.
+    \item \textbf{No hay una tabla de clientes de la peluquería.} La lista de clientes que ve el dueño en la web sale de las citas: son los usuarios que tienen citas en su peluquería.
+    \item \textbf{Un solo tipo de usuario con rol.} Clientes y peluqueros comparten la tabla \texttt{usuario} y se distinguen por el campo \texttt{rol}. Así el registro y el inicio de sesión funcionan igual para los dos.
+    \item \textbf{Contraseñas cifradas.} Solo guardamos el \emph{hash} de la contraseña.
+\end{itemize}
+
+\subsection{Ampliaciones previstas}
+
+Si nos sobra tiempo, la base de datos se podrá ampliar con estas tablas, sin tocar las anteriores:
+
+\begin{itemize}
+    \item \texttt{favorito}: peluquerías favoritas de cada cliente.
+    \item \texttt{foto\_cita}: fotos del antes y el después de cada cita.
+    \item \texttt{aviso}: recordatorios de las citas, que se enviarán el día antes.
+    \item \texttt{ficha\_medica}: datos de salud del perro, pensados para veterinarios.
+\end{itemize}
+
+\subsection{Script de creación en MySQL}
+
+Este es el script que crea las tablas del proyecto.
+
+\begin{small}
+\begin{verbatim}
+
+\end{verbatim}
+\end{small}
+
+% ============================================================
+% Sección "Diseño de la aplicación"
+% Pegar antes de \end{document}
+% No requiere paquetes nuevos (usa graphicx y float, que ya tenéis)
+% Las imágenes tienen que estar subidas a Overleaf con estos nombres
+% ============================================================
+
+\section{Diseño de la aplicación}
+
+Antes de programar la app hemos hecho un prototipo de sus pantallas. Así tenemos claro qué ve el cliente en cada paso y qué datos necesitamos guardar. En esta sección explicamos las pantallas del prototipo, en el orden en que las usaría un cliente.
+
+\subsection{Decisiones generales de diseño}
+
+\begin{itemize}
+    \item \textbf{Pocos pasos.} Reservar una cita son solo tres pasos: perro y servicio, día y hora, y confirmar. En todas las pantallas del proceso se ve en qué paso se está.
+    \item \textbf{Navegación simple.} La app tiene cuatro secciones, siempre visibles abajo: \emph{Explorar} (el mapa), \emph{Mis citas}, \emph{Mis perros} y \emph{Perfil}.
+    \item \textbf{Colores y estilo.} Usamos un fondo claro, azul oscuro para los textos y naranja para los botones principales. Así el botón importante de cada pantalla se distingue a primera vista.
+    \item \textbf{Se pregunta lo mínimo.} La ficha del perro se rellena una sola vez y se reutiliza en todas las reservas.
+\end{itemize}
+
+\subsection{Entrar y crear cuenta}
+
+La primera pantalla de la app (Figura~\ref{fig:acceso}) tiene dos pestañas: \emph{Entrar}, para quien ya tiene cuenta, y \emph{Crear cuenta}. Para registrarse hay que dar el nombre, el teléfono, el correo y la contraseña, y aceptar la política de privacidad (RGPD). Estos datos se guardan en la tabla \texttt{usuario}, y la contraseña se guarda cifrada.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{1 · Entrar Registro 1.png}\\[2pt]
+        {\small (a) Entrar}
+    \end{minipage}
+    \hspace{0.05\textwidth}
+    \begin{minipage}[t]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Captura de pantalla 2026-11-29 162720.png}\\[2pt]
+        {\small (b) Crear cuenta}
+    \end{minipage}
+    \caption{Pantallas de acceso a la app.}
+    \label{fig:acceso}
+\end{figure}
+
+\subsection{Mapa y ficha de la peluquería}
+
+Al entrar, el cliente ve un mapa con las peluquerías que tiene cerca (Figura~\ref{fig:mapa}a). Puede buscar por nombre o por zona y filtrar, por ejemplo, para ver solo las que están abiertas ahora. Debajo del mapa hay una lista con la distancia, la valoración y la hora de cierre de cada una. La distancia se calcula con la latitud y la longitud que guardamos en la tabla \texttt{peluqueria}.
+
+Al pulsar una peluquería se abre su ficha (Figura~\ref{fig:mapa}b), con la dirección, el horario, el teléfono y la lista de servicios con sus precios. Como el precio y la duración dependen del tamaño del perro, aquí se muestra \emph{desde} y el dato final se ajusta más adelante. Esta información sale de las tablas \texttt{horario\_peluqueria}, \texttt{servicio} y \texttt{servicio\_tamano}.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{2 · Mapa de peluquerías 1.png}\\[2pt]
+        {\small (a) Mapa de peluquerías}
+    \end{minipage}
+    \hspace{0.05\textwidth}
+    \begin{minipage}[t]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{3 · Peluquería (ejemplo) 1.png}\\[2pt]
+        {\small (b) Ficha de una peluquería}
+    \end{minipage}
+    \caption{Búsqueda de peluquerías.}
+    \label{fig:mapa}
+\end{figure}
+
+\subsection{Reservar una cita}
+
+Desde el botón \emph{Pedir cita} empieza el proceso de reserva, que son tres pasos (Figura~\ref{fig:reserva}).
+
+\begin{enumerate}
+    \item \textbf{Perro y servicio.} El cliente elige para cuál de sus perros es la cita y qué servicio quiere. El precio y la duración que se muestran ya están ajustados al tamaño del perro elegido.
+    \item \textbf{Día y hora.} El cliente elige el día y una de las horas libres. Los días en que la peluquería está cerrada aparecen tachados. Solo se muestran las horas en las que cabe la duración del servicio. Estas horas no se guardan en la base de datos, sino que se calculan en el momento a partir del horario, de las citas que ya hay y de la duración del servicio.
+    \item \textbf{Confirmar.} Se muestra un resumen con la peluquería, el perro, el servicio, el día, la hora y el total. El cliente puede escribir una nota opcional para la peluquería. El pago se hace en la peluquería, porque en este proyecto no haremos pagos online.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{4 · Perro y servicio 1.png}\\[2pt]
+        {\small (a) Paso 1}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{5 · Día y hora 1.png}\\[2pt]
+        {\small (b) Paso 2}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{6 · Confirmar 1.png}\\[2pt]
+        {\small (c) Paso 3}
+    \end{minipage}
+    \caption{Los tres pasos para reservar una cita.}
+    \label{fig:reserva}
+\end{figure}
+
+Al pulsar \emph{Reservar cita} se crea una fila en la tabla \texttt{cita} con estado \texttt{confirmada}. El precio se copia en el campo \texttt{precio\_total} y la hora de fin se calcula sumando la duración del servicio. Después aparece una pantalla de confirmación (Figura~\ref{fig:citas}a) con el resumen y dos botones: \emph{Ver mis citas} y \emph{Volver al mapa}. La peluquería recibe el aviso en la web al momento.
+
+\subsection{Mis citas}
+
+En \emph{Mis citas} (Figura~\ref{fig:citas}b) el cliente ve sus citas próximas, con el día, la hora, el perro, el servicio, el precio y su estado, y en la pestaña \emph{Anteriores} las que ya han pasado. De momento esta pantalla solo muestra las citas. Cambiar o cancelar una cita y recibir un aviso el día antes son ampliaciones que haremos si nos sobra tiempo, y la propia pantalla ya lo indica al usuario.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{7 · ¡Cita reservada! 1.png}\\[2pt]
+        {\small (a) Cita reservada}
+    \end{minipage}
+    \hspace{0.05\textwidth}
+    \begin{minipage}[t]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{9 · Mis citas 1.png}\\[2pt]
+        {\small (b) Mis citas}
+    \end{minipage}
+    \caption{Confirmación de la reserva y lista de citas del cliente.}
+    \label{fig:citas}
+\end{figure}
+
+\subsection{Ficha del perro y perfil}
+
+En \emph{Mis perros} (Figura~\ref{fig:perfil}a) el cliente crea y edita la ficha de cada uno de sus perros. Los datos son el nombre, la raza, el tamaño (pequeño, mediano o grande), el peso, la altura y unas notas para el peluquero, por ejemplo ``no le gusta el secador''. Esta ficha se guarda en la tabla \texttt{perro} y es la que ve la peluquería al reservar. El tamaño es importante porque con él se calculan el precio y la duración del servicio. Abajo aparece una zona para la ficha médica, marcada como \emph{próximamente}, que forma parte de las ampliaciones previstas.
+
+En \emph{Perfil} (Figura~\ref{fig:perfil}b) está el menú del usuario, con accesos a sus perros, sus citas, sus datos, la privacidad, la ayuda y el cierre de sesión. También aparecen las opciones de \emph{Peluquerías favoritas} y \emph{Avisos y recordatorios}, que corresponden a las tablas \texttt{favorito} y \texttt{aviso} de las ampliaciones previstas y que no formarán parte de la versión mínima.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{8 · Ficha del perro 1.png}\\[2pt]
+        {\small (a) Ficha del perro}
+    \end{minipage}
+    \hspace{0.05\textwidth}
+    \begin{minipage}[t]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{10 · Perfil y menú 1.png}\\[2pt]
+        {\small (b) Perfil y menú}
+    \end{minipage}
+    \caption{Ficha del perro y perfil del usuario.}
+    \label{fig:perfil}
+\end{figure}
+
+\subsection{Resumen de pantallas}
+
+\begin{center}
+\begin{tabular}{|l|p{6.5cm}|}
+\hline
+\textbf{Pantalla} & \textbf{Datos que usa} \\
+\hline
+Entrar / Crear cuenta & Tabla \texttt{usuario}. \\
+Mapa de peluquerías & Tablas \texttt{peluqueria} y \texttt{horario\_peluqueria}. \\
+Ficha de la peluquería & Tablas \texttt{peluqueria}, \texttt{servicio} y \texttt{servicio\_tamano}. \\
+Perro y servicio & Tablas \texttt{perro}, \texttt{servicio} y \texttt{servicio\_tamano}. \\
+Día y hora & Tablas \texttt{horario\_peluqueria} y \texttt{cita} (los huecos se calculan). \\
+Confirmar y cita reservada & Se crea una fila en \texttt{cita}. \\
+Mis citas & Tabla \texttt{cita}. \\
+Mis perros & Tabla \texttt{perro}. \\
+Perfil & Tabla \texttt{usuario}. \\
+\hline
+\end{tabular}
+\end{center}
+
+\end{document}
